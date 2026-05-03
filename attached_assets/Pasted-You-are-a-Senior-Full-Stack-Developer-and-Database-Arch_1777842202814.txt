@@ -1,0 +1,346 @@
+You are a Senior Full-Stack Developer and Database Architect.
+
+I want you to build a service marketplace application called "Khadamaty" using:
+
+- Flutter / Dart for the mobile app
+- Supabase for backend, authentication, PostgreSQL database, storage, realtime, and RLS
+- A separate Web Admin Dashboard for the admin panel
+
+Project Idea:
+Khadamaty is a service marketplace that connects customers with service providers such as plumbers, electricians, carpenters, AC technicians, painters, and other craftsmen.
+
+Important App Structure:
+There will be ONE mobile app only.
+Inside the mobile app, the user chooses whether to continue as:
+
+1. Customer
+2. Service Provider
+
+The Admin will NOT use the mobile app.
+The Admin will manage the system from a separate Web Dashboard.
+
+User Roles:
+1. Customer:
+   - Can register and login from the mobile app
+   - Can browse approved services
+   - Can search for services/providers
+   - Can request/book a service
+   - Can track his own orders
+   - Can rate completed orders
+   - Can report users/providers
+
+2. Service Provider:
+   - Can register and login from the same mobile app
+   - Must complete profile information
+   - Must wait for admin approval before becoming active
+   - Default verification status must be "pending"
+   - Cannot add services or receive orders until approved
+   - After approval, can add and manage services
+   - Can view incoming orders
+   - Can accept or reject orders
+   - Can mark accepted orders as completed
+   - Can view customer reviews
+
+3. Admin:
+   - Uses a separate Web Dashboard
+   - Can login as admin
+   - Can view system statistics
+   - Can manage customers and providers
+   - Can view pending service providers
+   - Can approve or reject service providers
+   - Can view and manage services
+   - Can view all orders
+   - Can process reports
+   - Can activate/deactivate users
+   - Can view audit logs
+
+Backend Requirements:
+Use Supabase Auth for authentication.
+Use PostgreSQL database.
+Use Supabase Storage for:
+- Profile images
+- Service images
+- Provider verification documents
+
+Use Supabase Realtime for:
+- New order notifications
+- Order status updates
+- Provider approval status updates
+- Admin reports updates
+
+Database Requirements:
+Create the following tables:
+
+1. profiles
+- id UUID primary key references auth.users(id)
+- full_name text
+- email text unique
+- phone text
+- role text check in ('admin', 'customer', 'provider')
+- avatar_url text
+- is_active boolean default true
+- created_at timestamp default now()
+- updated_at timestamp default now()
+
+2. admins
+- id UUID primary key default gen_random_uuid()
+- user_id UUID references profiles(id) unique
+- admin_level text check in ('super_admin', 'admin', 'moderator')
+- permissions jsonb default '{}'
+- created_at timestamp default now()
+
+3. customers
+- id UUID primary key default gen_random_uuid()
+- user_id UUID references profiles(id) unique
+- address text
+- location_lat double precision
+- location_lng double precision
+- created_at timestamp default now()
+
+4. providers
+- id UUID primary key default gen_random_uuid()
+- user_id UUID references profiles(id) unique
+- profession text
+- bio text
+- experience_years int
+- verification_status text check in ('pending', 'approved', 'rejected') default 'pending'
+- rating_avg numeric(3,2) default 0
+- created_at timestamp default now()
+
+5. provider_verifications
+- id UUID primary key default gen_random_uuid()
+- provider_id UUID references providers(id)
+- admin_id UUID references admins(id)
+- status text check in ('pending', 'approved', 'rejected')
+- notes text
+- document_url text
+- created_at timestamp default now()
+
+6. services
+- id UUID primary key default gen_random_uuid()
+- provider_id UUID references providers(id)
+- title text
+- description text
+- price numeric
+- category text
+- image_url text
+- is_active boolean default true
+- created_at timestamp default now()
+- updated_at timestamp default now()
+
+7. orders
+- id UUID primary key default gen_random_uuid()
+- customer_id UUID references customers(id)
+- provider_id UUID references providers(id)
+- service_id UUID references services(id)
+- status text check in ('pending', 'accepted', 'completed', 'cancelled') default 'pending'
+- requested_date timestamp
+- address text
+- notes text
+- total_price numeric
+- created_at timestamp default now()
+- updated_at timestamp default now()
+
+8. reviews
+- id UUID primary key default gen_random_uuid()
+- order_id UUID references orders(id) unique
+- customer_id UUID references customers(id)
+- provider_id UUID references providers(id)
+- rating int check (rating between 1 and 5)
+- comment text
+- created_at timestamp default now()
+
+9. reports
+- id UUID primary key default gen_random_uuid()
+- reporter_id UUID references profiles(id)
+- target_user_id UUID references profiles(id)
+- reason text
+- details text
+- status text check in ('open', 'resolved') default 'open'
+- admin_id UUID references admins(id)
+- created_at timestamp default now()
+- resolved_at timestamp
+
+10. audit_logs
+- id UUID primary key default gen_random_uuid()
+- admin_id UUID references admins(id)
+- action_type text
+- target_table text
+- target_id UUID
+- description text
+- created_at timestamp default now()
+
+Relationships:
+- auth.users 1 to 1 profiles
+- profiles 1 to 1 admins
+- profiles 1 to 1 customers
+- profiles 1 to 1 providers
+- providers 1 to many services
+- customers 1 to many orders
+- providers 1 to many orders
+- services 1 to many orders
+- orders 1 to 1 reviews
+- providers 1 to many provider_verifications
+- admins 1 to many provider_verifications
+- profiles 1 to many reports as reporter
+- profiles 1 to many reports as target user
+- admins 1 to many audit_logs
+
+Security Requirements:
+Enable Row Level Security on all tables.
+
+RLS Rules:
+1. Admin can view and manage all data.
+2. Customer can only view and update his own profile/customer data.
+3. Provider can only view and update his own profile/provider data.
+4. Customer can only see his own orders.
+5. Provider can only see orders related to him.
+6. Provider can only add services if verification_status = 'approved'.
+7. Customers can only see active services from approved providers.
+8. Only admin can update providers.verification_status.
+9. Only admin can process reports.
+10. Only admin can insert audit logs.
+
+Mobile App Requirements:
+Build one Flutter mobile app with these screens:
+
+1. Splash Screen
+- Check if user is logged in
+- If not logged in, go to role selection screen
+- If logged in, fetch profile role
+- If role = customer, go to customer home
+- If role = provider, check verification_status:
+  - pending: go to waiting approval screen
+  - approved: go to provider dashboard
+  - rejected: go to rejected account screen
+
+2. Role Selection Screen
+- Button: Continue as Customer
+- Button: Continue as Service Provider
+
+3. Auth Screens
+- Register as Customer
+- Register as Provider
+- Login
+- Forgot Password
+
+4. Customer Screens
+- Customer Home
+- Services list
+- Service details
+- Create order
+- My orders
+- Order details
+- Add review
+- Report user/provider
+- Profile screen
+
+5. Provider Screens
+- Provider waiting approval screen
+- Provider rejected screen
+- Provider dashboard
+- Complete provider profile
+- My services
+- Add service
+- Edit service
+- Incoming orders
+- Order details
+- Accept order
+- Reject order
+- Mark order as completed
+- Reviews screen
+- Profile screen
+
+Web Admin Dashboard Requirements:
+Build a separate web dashboard with these pages:
+
+1. Admin Login
+2. Dashboard Overview
+   - Total users
+   - Total customers
+   - Total providers
+   - Pending providers
+   - Total orders
+   - Open reports
+3. Pending Providers Page
+   - List all providers with verification_status = pending
+   - View provider details
+   - View verification documents
+   - Approve provider
+   - Reject provider
+   - Save verification record in provider_verifications
+   - Save admin action in audit_logs
+4. Users Management
+   - View customers
+   - View providers
+   - Activate/deactivate users
+5. Services Management
+   - View all services
+   - Disable inappropriate services
+6. Orders Management
+   - View all orders
+   - Filter by status
+7. Reports Management
+   - View open reports
+   - Process report
+   - Mark as resolved
+   - Save action in audit_logs
+8. Audit Logs
+   - View admin actions
+
+Admin Approval Logic:
+When admin approves provider:
+- Update providers.verification_status to 'approved'
+- Insert row in provider_verifications with status = 'approved'
+- Insert row in audit_logs with action_type = 'approve_provider'
+- Notify provider through realtime update
+
+When admin rejects provider:
+- Update providers.verification_status to 'rejected'
+- Insert row in provider_verifications with status = 'rejected'
+- Insert row in audit_logs with action_type = 'reject_provider'
+- Notify provider through realtime update
+
+Flutter Supabase Logic:
+Use supabase_flutter package.
+Implement:
+- AuthService
+- ProfileService
+- CustomerService
+- ProviderService
+- ServiceService
+- OrderService
+- ReviewService
+- ReportService
+- RealtimeService
+
+Important:
+Do not use service_role key in the Flutter mobile app or public web frontend.
+Use anon public key only.
+All security must be enforced with RLS policies.
+
+Design Requirements:
+- Clean modern Arabic UI
+- RTL support
+- Mobile responsive
+- Use clear navigation
+- Show loading state before data appears
+- If no data exists, show empty state message
+- Do not show "no data" before loading finishes
+- Use error messages clearly
+- Use confirmation dialogs for approve/reject/delete actions
+
+Output Requirements:
+Please generate:
+1. Complete Supabase SQL schema
+2. All RLS policies
+3. Flutter project structure
+4. Main Flutter screens
+5. Supabase Flutter SDK services
+6. Admin Web Dashboard structure
+7. Admin approval code
+8. ERD explanation
+9. Activity flow explanation
+10. Step-by-step implementation plan
+
+Start by creating the database schema and RLS policies first, then build the Flutter app logic, then the web admin dashboard.
