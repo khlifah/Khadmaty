@@ -1,22 +1,37 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Khadamaty Service Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: dashboard
+    description: Admin dashboard statistics
+  - name: providers
+    description: Service provider management
+  - name: customers
+    description: Customer management
+  - name: services
+    description: Services management
+  - name: orders
+    description: Order management
+  - name: reports
+    description: Report management
+  - name: audit
+    description: Audit log management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +39,326 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard overview statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List all service providers
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderListResponse"
+
+  /providers/{providerId}:
+    get:
+      operationId: getProvider
+      tags: [providers]
+      summary: Get provider details
+      parameters:
+        - in: path
+          name: providerId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Provider details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderDetail"
+
+  /providers/{providerId}/approve:
+    post:
+      operationId: approveProvider
+      tags: [providers]
+      summary: Approve a service provider
+      parameters:
+        - in: path
+          name: providerId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderDecisionBody"
+      responses:
+        "200":
+          description: Provider approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /providers/{providerId}/reject:
+    post:
+      operationId: rejectProvider
+      tags: [providers]
+      summary: Reject a service provider
+      parameters:
+        - in: path
+          name: providerId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderDecisionBody"
+      responses:
+        "200":
+          description: Provider rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List all customers
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of customers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerListResponse"
+
+  /users/{userId}/toggle-active:
+    post:
+      operationId: toggleUserActive
+      tags: [customers]
+      summary: Activate or deactivate a user
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToggleActiveBody"
+      responses:
+        "200":
+          description: User status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /services:
+    get:
+      operationId: listServices
+      tags: [services]
+      summary: List all services
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: isActive
+          schema:
+            type: boolean
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of services
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceListResponse"
+
+  /services/{serviceId}/toggle-active:
+    post:
+      operationId: toggleServiceActive
+      tags: [services]
+      summary: Enable or disable a service
+      parameters:
+        - in: path
+          name: serviceId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToggleActiveBody"
+      responses:
+        "200":
+          description: Service status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List all orders
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, accepted, completed, cancelled]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List all reports
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [open, resolved]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportListResponse"
+
+  /reports/{reportId}/resolve:
+    post:
+      operationId: resolveReport
+      tags: [reports]
+      summary: Resolve a report
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportResolutionBody"
+      responses:
+        "200":
+          description: Report resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List audit logs
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of audit logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +366,376 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    DashboardStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalCustomers:
+          type: integer
+        totalProviders:
+          type: integer
+        pendingProviders:
+          type: integer
+        approvedProviders:
+          type: integer
+        rejectedProviders:
+          type: integer
+        totalServices:
+          type: integer
+        activeServices:
+          type: integer
+        totalOrders:
+          type: integer
+        pendingOrders:
+          type: integer
+        completedOrders:
+          type: integer
+        openReports:
+          type: integer
+      required:
+        - totalUsers
+        - totalCustomers
+        - totalProviders
+        - pendingProviders
+        - approvedProviders
+        - rejectedProviders
+        - totalServices
+        - activeServices
+        - totalOrders
+        - pendingOrders
+        - completedOrders
+        - openReports
+
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [admin, customer, provider]
+        avatarUrl:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, fullName, email, role, isActive, createdAt]
+
+    Provider:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        profession:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        experienceYears:
+          type: integer
+          nullable: true
+        verificationStatus:
+          type: string
+          enum: [pending, approved, rejected]
+        ratingAvg:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+        profile:
+          $ref: "#/components/schemas/Profile"
+      required: [id, userId, profession, verificationStatus, createdAt, profile]
+
+    ProviderDetail:
+      allOf:
+        - $ref: "#/components/schemas/Provider"
+        - type: object
+          properties:
+            services:
+              type: array
+              items:
+                $ref: "#/components/schemas/Service"
+            totalOrders:
+              type: integer
+            totalReviews:
+              type: integer
+
+    ProviderListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Provider"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    ProviderDecisionBody:
+      type: object
+      properties:
+        notes:
+          type: string
+      required: []
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        address:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        profile:
+          $ref: "#/components/schemas/Profile"
+      required: [id, userId, createdAt, profile]
+
+    CustomerListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    ToggleActiveBody:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+      required: [isActive]
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+        category:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        provider:
+          $ref: "#/components/schemas/Provider"
+      required: [id, providerId, title, price, category, isActive, createdAt]
+
+    ServiceListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        providerId:
+          type: string
+        serviceId:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, completed, cancelled]
+        requestedDate:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        totalPrice:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+        customer:
+          $ref: "#/components/schemas/Profile"
+        provider:
+          $ref: "#/components/schemas/Profile"
+        service:
+          $ref: "#/components/schemas/ServiceSummary"
+      required: [id, customerId, providerId, serviceId, status, createdAt]
+
+    ServiceSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+      required: [id, title, category]
+
+    OrderListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+        reporterId:
+          type: string
+        targetUserId:
+          type: string
+        reason:
+          type: string
+        details:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [open, resolved]
+        adminId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        resolvedAt:
+          type: string
+          nullable: true
+        reporter:
+          $ref: "#/components/schemas/Profile"
+        targetUser:
+          $ref: "#/components/schemas/Profile"
+      required: [id, reporterId, targetUserId, reason, status, createdAt]
+
+    ReportListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Report"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    ReportResolutionBody:
+      type: object
+      properties:
+        notes:
+          type: string
+      required: []
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+        adminId:
+          type: string
+          nullable: true
+        actionType:
+          type: string
+        targetTable:
+          type: string
+          nullable: true
+        targetId:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        admin:
+          $ref: "#/components/schemas/Profile"
+          nullable: true
+      required: [id, actionType, createdAt]
+
+    AuditLogListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]

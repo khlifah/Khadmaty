@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "8rWf4jHXwUw3FaO7zou_C"
+uri = "file://artifacts/khadamaty-mobile/assets/images/icon.png"
+type = "image"
+title = "khadamaty app icon"

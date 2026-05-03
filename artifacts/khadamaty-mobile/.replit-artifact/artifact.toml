@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Khadamaty Mobile App"
+version = "1.0.0"
+id = "artifacts/khadamaty-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/mobile/" ]
+localPort = 18515
+
+[services.development]
+run = "pnpm --filter @workspace/khadamaty-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/khadamaty-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/khadamaty-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "18515"
+BASE_PATH = "/mobile/"
