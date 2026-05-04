@@ -9,29 +9,29 @@ import {
 import { Button } from "@/components/ui/button";
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/providers", label: "Providers", icon: UserCheck },
-  { href: "/customers", label: "Customers", icon: Users },
-  { href: "/services", label: "Services", icon: Wrench },
-  { href: "/orders", label: "Orders", icon: ClipboardList },
-  { href: "/reports", label: "Reports", icon: Flag },
-  { href: "/audit-logs", label: "Audit Logs", icon: ScrollText },
+  { href: "/", label: "لوحة المعلومات", icon: LayoutDashboard },
+  { href: "/providers", label: "مزودو الخدمة", icon: UserCheck },
+  { href: "/customers", label: "العملاء", icon: Users },
+  { href: "/services", label: "المهن", icon: Wrench },
+  { href: "/orders", label: "الطلبات", icon: ClipboardList },
+  { href: "/reports", label: "البلاغات", icon: Flag },
+  { href: "/audit-logs", label: "سجل العمليات", icon: ScrollText },
 ];
 
 export function Sidebar() {
   const [location] = useLocation();
-  const { signOut, user } = useAuth();
+  const { signOut, profile } = useAuth();
 
   return (
-    <aside className="w-64 min-h-screen bg-slate-900 border-r border-slate-800 flex flex-col">
+    <aside className="w-64 min-h-screen bg-slate-900 border-l border-slate-800 flex flex-col">
       <div className="p-6 border-b border-slate-800">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-amber-500 rounded-xl flex items-center justify-center">
             <ShieldCheck className="w-5 h-5 text-slate-900" />
           </div>
           <div>
-            <p className="font-bold text-white text-sm">Khadamaty</p>
-            <p className="text-xs text-slate-500">Admin Panel</p>
+            <p className="font-bold text-white text-sm">خدماتي</p>
+            <p className="text-xs text-slate-500">لوحة الأدمن</p>
           </div>
         </div>
       </div>
@@ -40,24 +40,26 @@ export function Sidebar() {
         {navItems.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? location === "/" : location.startsWith(href);
           return (
-            <Link key={href} href={href}>
-              <a className={cn(
+            <Link
+              key={href}
+              href={href}
+              className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                 active
                   ? "bg-amber-500/15 text-amber-400"
                   : "text-slate-400 hover:text-white hover:bg-slate-800"
-              )}>
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                {label}
-              </a>
+              )}
+            >
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              {label}
             </Link>
           );
         })}
       </nav>
 
       <div className="p-4 border-t border-slate-800">
-        <div className="px-3 py-2 mb-2">
-          <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+        <div className="px-3 py-2 mb-2 text-right">
+          <p className="text-xs text-slate-500 truncate">{profile?.email}</p>
         </div>
         <Button
           variant="ghost"
@@ -65,7 +67,7 @@ export function Sidebar() {
           onClick={signOut}
         >
           <LogOut className="w-4 h-4" />
-          Sign Out
+          تسجيل الخروج
         </Button>
       </div>
     </aside>

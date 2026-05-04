@@ -1,131 +1,202 @@
 import React, { useEffect, useState } from "react";
-import { api, type Service } from "@/lib/api";
+import { Plus, ToggleLeft, ToggleRight } from "lucide-react";
+import { api, type Profession } from "@/lib/api";
 import { Layout } from "@/components/Layout";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search, ToggleLeft, ToggleRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+import { formatDate, NO_VALUE } from "@/lib/locale";
 
 export default function ServicesPage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [professions, setProfessions] = useState<Profession[]>([]);
+  const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
-  const limit = 20;
+  const usingFallback = professions.some((profession) => !profession.isManaged);
 
   async function load() {
     setLoading(true);
-    const res = await api.getServices({ page: String(page), limit: String(limit) }).catch(() => null);
-    if (res) { setServices(res.data); setTotal(res.total); }
-    setLoading(false);
+    try {
+      const data = await api.getProfessions();
+      setProfessions(data);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "تعذر تحميل المهن",
+        description: error instanceof Error ? error.message : "حدث خطأ غير متوقع",
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
-  useEffect(() => { load(); }, [page]);
+  useEffect(() => {
+    void load();
+  }, []);
 
-  const filtered = search
-    ? services.filter(s =>
-        s.title.toLowerCase().includes(search.toLowerCase()) ||
-        s.category.toLowerCase().includes(search.toLowerCase())
-      )
-    : services;
+  async function submit() {
+    const normalized = name.trim();
+    if (!normalized) {
+      toast({
+        variant: "destructive",
+        title: "اسم المهنة مطلوب",
+        description: "أدخل اسم المهنة قبل الحفظ.",
+      });
+      return;
+    }
 
-  async function toggle(service: Service) {
-    setToggling(service.id);
-    await api.toggleService(service.id, !service.isActive).catch(() => null);
-    setToggling(null);
-    load();
+    setCreating(true);
+    try {
+      await api.createProfession(normalized);
+      setName("");
+      toast({
+        title: "تمت إضافة المهنة",
+        description: "أصبحت المهنة متاحة داخل التطبيق لمزودي الخدمة.",
+      });
+      await load();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "تعذر إضافة المهنة",
+        description: error instanceof Error ? error.message : "حدث خطأ غير متوقع",
+      });
+    } finally {
+      setCreating(false);
+    }
   }
 
-  const totalPages = Math.ceil(total / limit);
+  async function toggleProfession(profession: Profession) {
+    setToggling(profession.id);
+    try {
+      await api.toggleProfession(profession.id, !profession.isActive);
+      await load();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "تعذر تحديث المهنة",
+        description: error instanceof Error ? error.message : "حدث خطأ غير متوقع",
+      });
+    } finally {
+      setToggling(null);
+    }
+  }
 
   return (
     <Layout>
       <div className="p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Services</h1>
-          <p className="text-slate-400 mt-1">{total} total services</p>
+          <h1 className="text-2xl font-bold text-white">المهن</h1>
+          <p className="mt-1 text-slate-400">
+            أضف المهن التي تظهر لمزوّد الخدمة داخل صفحة خدماتي.
+          </p>
         </div>
 
-        <Card className="bg-slate-900 border-slate-800">
-          <CardContent className="p-0">
-            <div className="p-4 border-b border-slate-800">
-              <div className="relative max-w-xs">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                <Input
-                  placeholder="Search services..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
-                />
-              </div>
+        <Card className="mb-6 border-slate-800 bg-slate-900">
+          <CardContent className="p-6">
+            <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="مثال: سباك"
+                className="bg-slate-800 text-white placeholder:text-slate-500"
+              />
+              <Button onClick={submit} disabled={creating} className="gap-2 bg-cyan-600 hover:bg-cyan-700">
+                <Plus className="h-4 w-4" />
+                <span>{creating ? "جارٍ الحفظ..." : "إضافة مهنة"}</span>
+              </Button>
             </div>
+          </CardContent>
+        </Card>
 
+        {usingFallback ? (
+          <Card className="mb-6 border-amber-500/30 bg-amber-500/10">
+            <CardContent className="p-4 text-sm leading-7 text-amber-100">
+              يتم عرض المهن الحالية المستخرجة من بيانات المزودين والخدمات لأن جدول المهن لم يُطبّق بعد على Supabase.
+              لتفعيل إضافة المهن وإيقافها من لوحة التحكم، نفّذ migration `202605040007_professions.sql`.
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <Card className="border-slate-800 bg-slate-900">
+          <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="border-slate-800 hover:bg-transparent">
-                    <TableHead className="text-slate-400">Title</TableHead>
-                    <TableHead className="text-slate-400">Category</TableHead>
-                    <TableHead className="text-slate-400">Provider</TableHead>
-                    <TableHead className="text-slate-400">Price</TableHead>
-                    <TableHead className="text-slate-400">Status</TableHead>
-                    <TableHead className="text-slate-400 text-right">Actions</TableHead>
+                    <TableHead className="text-slate-400">المهنة</TableHead>
+                    <TableHead className="text-slate-400">الحالة</TableHead>
+                    <TableHead className="text-slate-400">تاريخ الإنشاء</TableHead>
+                    <TableHead className="text-slate-400">الإجراءات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading ? (
-                    Array.from({ length: 6 }).map((_, i) => (
-                      <TableRow key={i} className="border-slate-800">
-                        {Array.from({ length: 6 }).map((_, j) => (
-                          <TableCell key={j}><Skeleton className="h-4 bg-slate-800" /></TableCell>
+                    Array.from({ length: 5 }).map((_, index) => (
+                      <TableRow key={index} className="border-slate-800">
+                        {Array.from({ length: 4 }).map((__, cellIndex) => (
+                          <TableCell key={cellIndex}>
+                            <Skeleton className="h-4 bg-slate-800" />
+                          </TableCell>
                         ))}
                       </TableRow>
                     ))
-                  ) : filtered.length === 0 ? (
+                  ) : professions.length === 0 ? (
                     <TableRow className="border-slate-800">
-                      <TableCell colSpan={6} className="text-center text-slate-500 py-12">No services found</TableCell>
-                    </TableRow>
-                  ) : filtered.map(s => (
-                    <TableRow key={s.id} className="border-slate-800 hover:bg-slate-800/50">
-                      <TableCell className="font-medium text-white">{s.title}</TableCell>
-                      <TableCell className="text-slate-400">{s.category}</TableCell>
-                      <TableCell className="text-slate-400">{s.provider?.profile.fullName ?? "—"}</TableCell>
-                      <TableCell className="text-amber-400 font-medium">{s.price} SAR</TableCell>
-                      <TableCell><StatusBadge status={s.isActive ? "active" : "inactive"} /></TableCell>
-                      <TableCell>
-                        <div className="flex justify-end">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={toggling === s.id}
-                            onClick={() => toggle(s)}
-                            className={s.isActive ? "text-red-400 hover:text-red-300 hover:bg-red-500/10" : "text-green-400 hover:text-green-300 hover:bg-green-500/10"}
-                          >
-                            {s.isActive ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                            <span className="ml-1">{s.isActive ? "Disable" : "Enable"}</span>
-                          </Button>
-                        </div>
+                      <TableCell colSpan={4} className="py-12 text-center text-slate-500">
+                        لا توجد مهن بعد
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    professions.map((profession) => (
+                      <TableRow key={profession.id} className="border-slate-800 hover:bg-slate-800/50">
+                        <TableCell className="font-medium text-white">
+                          <div className="flex items-center gap-2">
+                            <span>{profession.name}</span>
+                            {!profession.isManaged ? (
+                              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200">
+                                من البيانات الحالية
+                              </span>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className={profession.isActive ? "text-green-400" : "text-red-400"}>
+                          {profession.isActive ? "نشطة" : "موقوفة"}
+                        </TableCell>
+                        <TableCell className="text-slate-400">
+                          {profession.createdAt ? formatDate(profession.createdAt) : NO_VALUE}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={toggling === profession.id || !profession.isManaged}
+                              onClick={() => toggleProfession(profession)}
+                              className={
+                                profession.isActive
+                                  ? "gap-1 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                                  : "gap-1 text-green-400 hover:bg-green-500/10 hover:text-green-300"
+                              }
+                            >
+                              {profession.isActive ? (
+                                <ToggleRight className="h-4 w-4" />
+                              ) : (
+                                <ToggleLeft className="h-4 w-4" />
+                              )}
+                              <span>{profession.isActive ? "إيقاف" : "تفعيل"}</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
-
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between p-4 border-t border-slate-800">
-                <p className="text-sm text-slate-500">Page {page} of {totalPages}</p>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="ghost" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="text-slate-400"><ChevronLeft className="w-4 h-4" /></Button>
-                  <Button size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="text-slate-400"><ChevronRight className="w-4 h-4" /></Button>
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
       </div>

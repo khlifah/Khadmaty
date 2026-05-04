@@ -1,0 +1,14 @@
+-- Example bootstrap SQL for the first admin user.
+-- Run this after the user signs up through Supabase Auth or after creating the user manually.
+
+-- Replace the email below with your actual admin email.
+update public.profiles
+set role = 'admin'
+where email = 'admin@khadamaty.com';
+
+insert into public.admins (user_id, admin_level)
+select id, 'super_admin'
+from public.profiles
+where email = 'admin@khadamaty.com'
+on conflict (user_id) do update
+set admin_level = excluded.admin_level;

@@ -17,7 +17,7 @@ import NotFound from "@/pages/not-found";
 const queryClient = new QueryClient();
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const { profile, loading } = useAuth();
 
   if (loading) {
     return (
@@ -27,7 +27,7 @@ function AppRoutes() {
     );
   }
 
-  if (!user) {
+  if (!profile) {
     return <LoginPage />;
   }
 

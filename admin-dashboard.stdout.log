@@ -1,0 +1,39 @@
+
+> @workspace/admin-dashboard@0.0.0 dev C:\Users\DELL\Desktop\Asset-Linker\artifacts\admin-dashboard
+> vite --config vite.config.ts --host 0.0.0.0
+
+
+  [32m[1mVITE[22m v7.3.2[39m  [2mready in [0m[1m1027[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.132.1:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.70.1:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://10.168.42.4:[1m5173[22m/[39m
+[2m11:35:10 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/dashboard.tsx, /src/pages/provider-detail.tsx, /src/pages/customers.tsx, /src/pages/audit-logs.tsx, /src/pages/reports.tsx, /src/pages/services.tsx, /src/pages/orders.tsx, /src/pages/providers.tsx[22m
+[2m11:35:18 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/lib/auth.tsx, /src/pages/provider-detail.tsx, /src/pages/customers.tsx, /src/pages/audit-logs.tsx, /src/pages/reports.tsx, /src/pages/services.tsx, /src/pages/orders.tsx, /src/pages/providers.tsx, /src/components/StatusBadge.tsx[22m
+[2m11:35:18 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/audit-logs.tsx, /src/index.css[22m
+[2m11:35:19 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/audit-logs.tsx, /src/index.css[22m
+[2m11:35:28 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/lib/auth.tsx[22m Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:35:28 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.tsx, /src/pages/login.tsx, /src/components/Sidebar.tsx[22m
+[2m11:35:31 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/services.tsx, /src/index.css[22m
+[2m11:36:48 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/services.tsx, /src/index.css[22m
+[2m11:52:49 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/dashboard.tsx, /src/pages/provider-detail.tsx, /src/pages/customers.tsx, /src/pages/audit-logs.tsx, /src/pages/reports.tsx, /src/pages/orders.tsx, /src/pages/providers.tsx, /src/pages/services.tsx[22m
+[2m11:53:01 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/lib/auth.tsx, /src/pages/provider-detail.tsx, /src/pages/customers.tsx, /src/pages/audit-logs.tsx, /src/pages/reports.tsx, /src/pages/orders.tsx, /src/pages/providers.tsx, /src/components/StatusBadge.tsx, /src/pages/services.tsx[22m
+[2m11:53:01 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/audit-logs.tsx, /src/index.css[22m
+[2m11:53:01 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/Sidebar.tsx[22m
+[2m11:53:04 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/lib/auth.tsx[22m Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:53:04 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.tsx, /src/pages/login.tsx, /src/components/Sidebar.tsx[22m
+[2m11:53:07 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/services.tsx, /src/index.css[22m
+[2m11:53:44 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/services.tsx, /src/index.css[22m
+[2m11:53:51 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/orders.tsx, /src/index.css[22m
+[2m11:54:13 PM[22m [36m[1m[vite][22m[39m [32m.env.local changed, restarting server...[39m
+[2m11:54:13 PM[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:57:58 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/provider-detail.tsx, /src/pages/dashboard.tsx, /src/pages/audit-logs.tsx, /src/pages/customers.tsx, /src/pages/orders.tsx, /src/pages/services.tsx, /src/pages/reports.tsx, /src/pages/providers.tsx[22m
+[2m11:57:58 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/lib/auth.tsx, /src/pages/provider-detail.tsx, /src/pages/audit-logs.tsx, /src/pages/customers.tsx, /src/pages/orders.tsx, /src/pages/services.tsx, /src/pages/reports.tsx, /src/pages/providers.tsx, /src/components/StatusBadge.tsx[22m
+[2m11:57:58 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/audit-logs.tsx, /src/index.css[22m
+[2m11:58:36 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/lib/auth.tsx, /src/pages/orders.tsx, /src/pages/provider-detail.tsx, /src/pages/dashboard.tsx, /src/pages/audit-logs.tsx, /src/pages/customers.tsx, /src/pages/services.tsx, /src/pages/reports.tsx, /src/pages/providers.tsx[22m
+[2m12:02:37 AM[22m [36m[1m[vite][22m[39m [32m.env.local changed, restarting server...[39m
+[2m12:02:37 AM[22m [36m[1m[vite][22m[39m server restarted.
+C:\Users\DELL\Desktop\Asset-Linker\artifacts\admin-dashboard:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @workspace/admin-dashboard@0.0.0 dev: `vite --config vite.config.ts --host 0.0.0.0`
+Exit status 4294967295

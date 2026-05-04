@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { supabase } from "../lib/supabase";
+import { db, profilesTable, reportsTable, auditLogsTable } from "../lib/db";
+import { eq, count, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -8,54 +9,46 @@ router.get("/", async (req, res) => {
     const { status, page = "1", limit = "20" } = req.query as Record<string, string>;
     const pageNum = parseInt(page, 10);
     const limitNum = parseInt(limit, 10);
-    const from = (pageNum - 1) * limitNum;
-    const to = from + limitNum - 1;
 
-    let query = supabase
-      .from("reports")
-      .select(`
-        *,
-        reporter:profiles!reports_reporter_id_fkey(*),
-        target_user:profiles!reports_target_user_id_fkey(*)
-      `, { count: "exact" })
-      .range(from, to)
-      .order("created_at", { ascending: false });
+    const rows = await db
+      .select({ report: reportsTable })
+      .from(reportsTable)
+      .orderBy(desc(reportsTable.createdAt))
+      .limit(limitNum)
+      .offset((pageNum - 1) * limitNum);
 
-    if (status) query = query.eq("status", status);
+    const [{ total }] = await db.select({ total: count() }).from(reportsTable);
 
-    const { data, error, count } = await query;
-    if (error) throw error;
+    const mapped = await Promise.all(rows.map(async ({ report }) => {
+      const [reporter] = await db.select().from(profilesTable).where(eq(profilesTable.id, report.reporterId)).limit(1);
+      const [target] = await db.select().from(profilesTable).where(eq(profilesTable.id, report.targetUserId)).limit(1);
 
-    function mapProfile(p: Record<string, unknown>) {
+      const { passwordHash: _r, ...safeReporter } = reporter ?? {} as typeof profilesTable.$inferSelect;
+      const { passwordHash: _t, ...safeTarget } = target ?? {} as typeof profilesTable.$inferSelect;
+
       return {
-        id: p.id,
-        fullName: p.full_name,
-        email: p.email,
-        phone: p.phone,
-        role: p.role,
-        avatarUrl: p.avatar_url,
-        isActive: p.is_active,
-        createdAt: p.created_at,
+        id: report.id, reporterId: report.reporterId, targetUserId: report.targetUserId,
+        reason: report.reason, details: report.details, status: report.status,
+        resolvedAt: report.resolvedAt, createdAt: report.createdAt,
+        reporter: safeReporter, targetUser: safeTarget,
       };
-    }
-
-    const mapped = (data ?? []).map((r: Record<string, unknown>) => ({
-      id: r.id,
-      reporterId: r.reporter_id,
-      targetUserId: r.target_user_id,
-      reason: r.reason,
-      details: r.details,
-      status: r.status,
-      adminId: r.admin_id,
-      createdAt: r.created_at,
-      resolvedAt: r.resolved_at,
-      reporter: mapProfile((r.reporter ?? {}) as Record<string, unknown>),
-      targetUser: mapProfile((r.target_user ?? {}) as Record<string, unknown>),
     }));
 
-    res.json({ data: mapped, total: count ?? 0, page: pageNum, limit: limitNum });
+    res.json({ data: mapped, total: Number(total), page: pageNum, limit: limitNum });
   } catch (err) {
     req.log.error({ err }, "Failed to list reports");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const { reporterId, targetUserId, reason, details } = req.body;
+    if (!reporterId || !targetUserId || !reason) return res.status(400).json({ error: "Missing required fields" });
+    const [report] = await db.insert(reportsTable).values({ reporterId, targetUserId, reason, details: details ?? null }).returning();
+    res.status(201).json(report);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create report");
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -63,22 +56,12 @@ router.get("/", async (req, res) => {
 router.post("/:reportId/resolve", async (req, res) => {
   try {
     const { reportId } = req.params;
-
-    const { error } = await supabase
-      .from("reports")
-      .update({ status: "resolved", resolved_at: new Date().toISOString() })
-      .eq("id", reportId);
-
-    if (error) throw error;
-
-    await supabase.from("audit_logs").insert({
-      action_type: "resolve_report",
-      target_table: "reports",
-      target_id: reportId,
+    await db.update(reportsTable).set({ status: "resolved", resolvedAt: new Date() }).where(eq(reportsTable.id, reportId));
+    await db.insert(auditLogsTable).values({
+      actionType: "resolve_report", targetTable: "reports", targetId: reportId,
       description: "Report resolved by admin",
     });
-
-    res.json({ success: true, message: "Report resolved" });
+    res.json({ success: true });
   } catch (err) {
     req.log.error({ err }, "Failed to resolve report");
     res.status(500).json({ error: "Internal server error" });

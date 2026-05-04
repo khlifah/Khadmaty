@@ -1,67 +1,143 @@
 import { Router } from "express";
-import { supabase } from "../lib/supabase";
+import { db, profilesTable, providersTable, servicesTable, auditLogsTable } from "../lib/db";
+import { and, eq, count, desc, type SQL } from "drizzle-orm";
 
 const router = Router();
 
 router.get("/", async (req, res) => {
   try {
-    const { category, isActive, page = "1", limit = "20" } = req.query as Record<string, string>;
+    const {
+      category,
+      isActive,
+      page = "1",
+      limit = "20",
+      providerId,
+    } = req.query as Record<string, string>;
     const pageNum = parseInt(page, 10);
     const limitNum = parseInt(limit, 10);
-    const from = (pageNum - 1) * limitNum;
-    const to = from + limitNum - 1;
+    const conditions: SQL[] = [];
 
-    let query = supabase
-      .from("services")
-      .select("*, providers!services_provider_id_fkey(*, profiles!providers_user_id_fkey(*))", { count: "exact" })
-      .range(from, to)
-      .order("created_at", { ascending: false });
+    if (category) {
+      conditions.push(eq(servicesTable.category, category));
+    }
 
-    if (category) query = query.eq("category", category);
-    if (isActive !== undefined) query = query.eq("is_active", isActive === "true");
+    if (providerId) {
+      conditions.push(eq(servicesTable.providerId, providerId));
+    }
 
-    const { data, error, count } = await query;
-    if (error) throw error;
+    if (isActive === "true" || isActive === "false") {
+      conditions.push(eq(servicesTable.isActive, isActive === "true"));
+    }
 
-    const mapped = (data ?? []).map((s: Record<string, unknown>) => {
-      const provider = (s.providers ?? {}) as Record<string, unknown>;
-      const profile = (provider.profiles ?? {}) as Record<string, unknown>;
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [rows, [{ total }]] = await Promise.all([
+      db.select({ service: servicesTable, provider: providersTable, profile: profilesTable })
+        .from(servicesTable)
+        .innerJoin(providersTable, eq(servicesTable.providerId, providersTable.id))
+        .innerJoin(profilesTable, eq(providersTable.userId, profilesTable.id))
+        .where(whereClause)
+        .orderBy(desc(servicesTable.createdAt))
+        .limit(limitNum)
+        .offset((pageNum - 1) * limitNum),
+      db.select({ total: count() }).from(servicesTable).where(whereClause),
+    ]);
+
+    const mapped = rows.map(({ service, provider, profile }) => {
+      const { passwordHash: _, ...safeProfile } = profile;
       return {
-        id: s.id,
-        providerId: s.provider_id,
-        title: s.title,
-        description: s.description,
-        price: s.price,
-        category: s.category,
-        imageUrl: s.image_url,
-        isActive: s.is_active,
-        createdAt: s.created_at,
+        id: service.id, providerId: service.providerId, title: service.title,
+        description: service.description, price: service.price, category: service.category,
+        imageUrl: service.imageUrl, isActive: service.isActive, createdAt: service.createdAt,
         provider: {
-          id: provider.id,
-          userId: provider.user_id,
-          profession: provider.profession,
-          bio: provider.bio,
-          experienceYears: provider.experience_years,
-          verificationStatus: provider.verification_status,
-          ratingAvg: provider.rating_avg,
-          createdAt: provider.created_at,
-          profile: {
-            id: profile.id,
-            fullName: profile.full_name,
-            email: profile.email,
-            phone: profile.phone,
-            role: profile.role,
-            avatarUrl: profile.avatar_url,
-            isActive: profile.is_active,
-            createdAt: profile.created_at,
-          },
+          id: provider.id, userId: provider.userId, profession: provider.profession,
+          verificationStatus: provider.verificationStatus, ratingAvg: provider.ratingAvg,
+          profile: safeProfile,
         },
       };
     });
 
-    res.json({ data: mapped, total: count ?? 0, page: pageNum, limit: limitNum });
+    res.json({ data: mapped, total: Number(total), page: pageNum, limit: limitNum });
   } catch (err) {
     req.log.error({ err }, "Failed to list services");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/public", async (req, res) => {
+  try {
+    const { category, page = "1", limit = "20" } = req.query as Record<string, string>;
+    const pageNum = parseInt(page, 10);
+    const limitNum = parseInt(limit, 10);
+    const conditions: SQL[] = [eq(servicesTable.isActive, true)];
+
+    if (category) {
+      conditions.push(eq(servicesTable.category, category));
+    }
+
+    const whereClause = and(...conditions);
+
+    const rows = await db
+      .select({ service: servicesTable, provider: providersTable, profile: profilesTable })
+      .from(servicesTable)
+      .innerJoin(providersTable, eq(servicesTable.providerId, providersTable.id))
+      .innerJoin(profilesTable, eq(providersTable.userId, profilesTable.id))
+      .where(whereClause)
+      .orderBy(desc(servicesTable.createdAt))
+      .limit(limitNum)
+      .offset((pageNum - 1) * limitNum);
+    const [{ total }] = await db.select({ total: count() }).from(servicesTable).where(whereClause);
+
+    const mapped = rows.map(({ service, provider, profile }) => ({
+      id: service.id, providerId: service.providerId, title: service.title,
+      description: service.description, price: service.price, category: service.category,
+      imageUrl: service.imageUrl, isActive: service.isActive, createdAt: service.createdAt,
+      providerName: profile.fullName, providerRating: provider.ratingAvg,
+    }));
+
+    res.json({ data: mapped, total: Number(total), page: pageNum, limit: limitNum });
+  } catch (err) {
+    req.log.error({ err }, "Failed to list public services");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:serviceId", async (req, res) => {
+  try {
+    const { serviceId } = req.params;
+    const [row] = await db
+      .select({ service: servicesTable, provider: providersTable, profile: profilesTable })
+      .from(servicesTable)
+      .innerJoin(providersTable, eq(servicesTable.providerId, providersTable.id))
+      .innerJoin(profilesTable, eq(providersTable.userId, profilesTable.id))
+      .where(eq(servicesTable.id, serviceId))
+      .limit(1);
+
+    if (!row) return res.status(404).json({ error: "Service not found" });
+
+    res.json({
+      id: row.service.id, providerId: row.service.providerId, title: row.service.title,
+      description: row.service.description, price: row.service.price, category: row.service.category,
+      imageUrl: row.service.imageUrl, isActive: row.service.isActive, createdAt: row.service.createdAt,
+      provider: {
+        id: row.provider.id, profession: row.provider.profession,
+        ratingAvg: row.provider.ratingAvg, fullName: row.profile.fullName, phone: row.profile.phone,
+      },
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get service");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const { providerId, title, description, price, category } = req.body;
+    if (!providerId || !title || !price || !category) return res.status(400).json({ error: "Missing required fields" });
+    const [service] = await db.insert(servicesTable).values({ providerId, title, description: description ?? null, price, category, isActive: true }).returning();
+    res.status(201).json(service);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create service");
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -70,22 +146,13 @@ router.post("/:serviceId/toggle-active", async (req, res) => {
   try {
     const { serviceId } = req.params;
     const { isActive } = req.body;
-
-    const { error } = await supabase
-      .from("services")
-      .update({ is_active: isActive })
-      .eq("id", serviceId);
-
-    if (error) throw error;
-
-    await supabase.from("audit_logs").insert({
-      action_type: isActive ? "enable_service" : "disable_service",
-      target_table: "services",
-      target_id: serviceId,
+    await db.update(servicesTable).set({ isActive }).where(eq(servicesTable.id, serviceId));
+    await db.insert(auditLogsTable).values({
+      actionType: isActive ? "enable_service" : "disable_service",
+      targetTable: "services", targetId: serviceId,
       description: `Service ${isActive ? "enabled" : "disabled"}`,
     });
-
-    res.json({ success: true, message: `Service ${isActive ? "enabled" : "disabled"}` });
+    res.json({ success: true });
   } catch (err) {
     req.log.error({ err }, "Failed to toggle service");
     res.status(500).json({ error: "Internal server error" });

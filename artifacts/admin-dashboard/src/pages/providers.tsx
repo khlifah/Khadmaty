@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { formatDate, getPaginationLabel, NO_VALUE } from "@/lib/locale";
 
 export default function ProvidersPage() {
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -37,11 +38,16 @@ export default function ProvidersPage() {
     const params: Record<string, string> = { page: String(page), limit: String(limit) };
     if (status !== "all") params.status = status;
     const res = await api.getProviders(params).catch(() => null);
-    if (res) { setProviders(res.data); setTotal(res.total); }
+    if (res) {
+      setProviders(res.data);
+      setTotal(res.total);
+    }
     setLoading(false);
   }
 
-  useEffect(() => { load(); }, [page, status]);
+  useEffect(() => {
+    void load();
+  }, [page, status]);
 
   const filtered = search
     ? providers.filter(p =>
@@ -62,7 +68,7 @@ export default function ProvidersPage() {
     setActing(false);
     setActionProvider(null);
     setNotes("");
-    load();
+    void load();
   }
 
   const totalPages = Math.ceil(total / limit);
@@ -71,31 +77,31 @@ export default function ProvidersPage() {
     <Layout>
       <div className="p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Providers</h1>
-          <p className="text-slate-400 mt-1">{total} total providers</p>
+          <h1 className="text-2xl font-bold text-white">مزودو الخدمة</h1>
+          <p className="text-slate-400 mt-1">إجمالي مزودي الخدمة: {total}</p>
         </div>
 
         <Card className="bg-slate-900 border-slate-800">
           <CardContent className="p-0">
             <div className="flex gap-3 p-4 border-b border-slate-800">
               <div className="relative flex-1 max-w-xs">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <Input
-                  placeholder="Search providers..."
+                  placeholder="ابحث عن مزود خدمة..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  className="pl-9 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                  className="pr-9 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                 />
               </div>
               <Select value={status} onValueChange={v => { setStatus(v); setPage(1); }}>
-                <SelectTrigger className="w-36 bg-slate-800 border-slate-700 text-white">
+                <SelectTrigger className="w-40 bg-slate-800 border-slate-700 text-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-800 border-slate-700">
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="approved">Approved</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
+                  <SelectItem value="all">كل الحالات</SelectItem>
+                  <SelectItem value="pending">قيد المراجعة</SelectItem>
+                  <SelectItem value="approved">مقبول</SelectItem>
+                  <SelectItem value="rejected">مرفوض</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -104,27 +110,27 @@ export default function ProvidersPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-slate-800 hover:bg-transparent">
-                    <TableHead className="text-slate-400">Name</TableHead>
-                    <TableHead className="text-slate-400">Email</TableHead>
-                    <TableHead className="text-slate-400">Profession</TableHead>
-                    <TableHead className="text-slate-400">Status</TableHead>
-                    <TableHead className="text-slate-400">Rating</TableHead>
-                    <TableHead className="text-slate-400">Joined</TableHead>
-                    <TableHead className="text-slate-400 text-right">Actions</TableHead>
+                    <TableHead className="text-slate-400">الاسم</TableHead>
+                    <TableHead className="text-slate-400">البريد الإلكتروني</TableHead>
+                    <TableHead className="text-slate-400">المهنة</TableHead>
+                    <TableHead className="text-slate-400">الحالة</TableHead>
+                    <TableHead className="text-slate-400">التقييم</TableHead>
+                    <TableHead className="text-slate-400">تاريخ الانضمام</TableHead>
+                    <TableHead className="text-slate-400">الإجراءات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading ? (
                     Array.from({ length: 6 }).map((_, i) => (
                       <TableRow key={i} className="border-slate-800">
-                        {Array.from({ length: 7 }).map((_, j) => (
+                        {Array.from({ length: 7 }).map((__, j) => (
                           <TableCell key={j}><Skeleton className="h-4 bg-slate-800" /></TableCell>
                         ))}
                       </TableRow>
                     ))
                   ) : filtered.length === 0 ? (
                     <TableRow className="border-slate-800">
-                      <TableCell colSpan={7} className="text-center text-slate-500 py-12">No providers found</TableCell>
+                      <TableCell colSpan={7} className="text-center text-slate-500 py-12">لا يوجد مزودو خدمة</TableCell>
                     </TableRow>
                   ) : filtered.map(p => (
                     <TableRow key={p.id} className="border-slate-800 hover:bg-slate-800/50">
@@ -132,8 +138,8 @@ export default function ProvidersPage() {
                       <TableCell className="text-slate-400">{p.profile.email}</TableCell>
                       <TableCell className="text-slate-300">{p.profession}</TableCell>
                       <TableCell><StatusBadge status={p.verificationStatus} /></TableCell>
-                      <TableCell className="text-slate-300">{p.ratingAvg?.toFixed(1) ?? "—"}</TableCell>
-                      <TableCell className="text-slate-400">{new Date(p.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-slate-300">{p.ratingAvg?.toFixed(1) ?? NO_VALUE}</TableCell>
+                      <TableCell className="text-slate-400">{formatDate(p.createdAt)}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-white" onClick={() => navigate(`/providers/${p.id}`)}>
@@ -159,13 +165,13 @@ export default function ProvidersPage() {
 
             {totalPages > 1 && (
               <div className="flex items-center justify-between p-4 border-t border-slate-800">
-                <p className="text-sm text-slate-500">Page {page} of {totalPages}</p>
+                <p className="text-sm text-slate-500">{getPaginationLabel(page, totalPages)}</p>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="text-slate-400">
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4" />
                   </Button>
                   <Button size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="text-slate-400">
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronLeft className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
@@ -174,35 +180,35 @@ export default function ProvidersPage() {
         </Card>
       </div>
 
-      <Dialog open={!!actionProvider} onOpenChange={o => { if (!o) { setActionProvider(null); setNotes(""); } }}>
+      <Dialog open={!!actionProvider} onOpenChange={open => { if (!open) { setActionProvider(null); setNotes(""); } }}>
         <DialogContent className="bg-slate-900 border-slate-700">
           <DialogHeader>
             <DialogTitle className="text-white">
-              {actionProvider?.action === "approve" ? "Approve Provider" : "Reject Provider"}
+              {actionProvider?.action === "approve" ? "الموافقة على مزود الخدمة" : "رفض مزود الخدمة"}
             </DialogTitle>
             <DialogDescription className="text-slate-400">
               {actionProvider?.action === "approve"
-                ? "This provider will be able to list services and receive orders."
-                : "The provider will be notified of this decision."}
+                ? "سيتمكن مزود الخدمة من عرض خدماته واستقبال الطلبات."
+                : "سيتم إشعار مزود الخدمة بهذا القرار."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Label className="text-slate-300">Notes (optional)</Label>
+            <Label className="text-slate-300">ملاحظات (اختياري)</Label>
             <Textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              placeholder="Add a note..."
+              placeholder="أضف ملاحظة..."
               className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => { setActionProvider(null); setNotes(""); }} className="text-slate-400">Cancel</Button>
+            <Button variant="ghost" onClick={() => { setActionProvider(null); setNotes(""); }} className="text-slate-400">إلغاء</Button>
             <Button
               onClick={confirmAction}
               disabled={acting}
               className={actionProvider?.action === "approve" ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"}
             >
-              {acting ? "Processing..." : actionProvider?.action === "approve" ? "Approve" : "Reject"}
+              {acting ? "جارٍ التنفيذ..." : actionProvider?.action === "approve" ? "موافقة" : "رفض"}
             </Button>
           </DialogFooter>
         </DialogContent>

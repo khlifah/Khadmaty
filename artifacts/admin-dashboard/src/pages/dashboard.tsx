@@ -5,7 +5,7 @@ import { StatCard } from "@/components/StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Users, UserCheck, Clock, CheckCircle, XCircle,
-  Wrench, ClipboardList, Flag, TrendingUp,
+  Wrench, ClipboardList, Flag,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -24,58 +24,58 @@ export default function DashboardPage() {
     <Layout>
       <div className="p-8">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-          <p className="text-slate-400 mt-1">Platform overview and key metrics</p>
+          <h1 className="text-2xl font-bold text-white">لوحة المعلومات</h1>
+          <p className="text-slate-400 mt-1">نظرة عامة على المنصة والمؤشرات الأساسية</p>
         </div>
 
         {error && (
           <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
-            Failed to load stats: {error}
+            تعذر تحميل الإحصاءات: {error}
           </div>
         )}
 
         <div className="space-y-8">
           <section>
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Users</h2>
+            <h2 className="text-sm font-medium text-slate-500 tracking-wider mb-4">المستخدمون</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 bg-slate-800" />)
               ) : (
                 <>
-                  <StatCard label="Total Users" value={stats?.totalUsers ?? 0} icon={Users} color="amber" />
-                  <StatCard label="Customers" value={stats?.totalCustomers ?? 0} icon={Users} color="blue" />
-                  <StatCard label="Providers" value={stats?.totalProviders ?? 0} icon={UserCheck} color="purple" />
+                  <StatCard label="إجمالي المستخدمين" value={stats?.totalUsers ?? 0} icon={Users} color="amber" />
+                  <StatCard label="العملاء" value={stats?.totalCustomers ?? 0} icon={Users} color="blue" />
+                  <StatCard label="مزودو الخدمة" value={stats?.totalProviders ?? 0} icon={UserCheck} color="purple" />
                 </>
               )}
             </div>
           </section>
 
           <section>
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Provider Verification</h2>
+            <h2 className="text-sm font-medium text-slate-500 tracking-wider mb-4">اعتماد مزودي الخدمة</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 bg-slate-800" />)
               ) : (
                 <>
-                  <StatCard label="Pending Review" value={stats?.pendingProviders ?? 0} icon={Clock} color="amber" />
-                  <StatCard label="Approved" value={stats?.approvedProviders ?? 0} icon={CheckCircle} color="green" />
-                  <StatCard label="Rejected" value={stats?.rejectedProviders ?? 0} icon={XCircle} color="red" />
+                  <StatCard label="بانتظار المراجعة" value={stats?.pendingProviders ?? 0} icon={Clock} color="amber" />
+                  <StatCard label="الموافق عليهم" value={stats?.approvedProviders ?? 0} icon={CheckCircle} color="green" />
+                  <StatCard label="المرفوضون" value={stats?.rejectedProviders ?? 0} icon={XCircle} color="red" />
                 </>
               )}
             </div>
           </section>
 
           <section>
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Activity</h2>
+            <h2 className="text-sm font-medium text-slate-500 tracking-wider mb-4">النشاط</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 bg-slate-800" />)
               ) : (
                 <>
-                  <StatCard label="Total Services" value={stats?.totalServices ?? 0} icon={Wrench} color="blue" />
-                  <StatCard label="Active Services" value={stats?.activeServices ?? 0} icon={TrendingUp} color="green" />
-                  <StatCard label="Total Orders" value={stats?.totalOrders ?? 0} icon={ClipboardList} color="purple" />
-                  <StatCard label="Open Reports" value={stats?.openReports ?? 0} icon={Flag} color="red" />
+                  <StatCard label="إجمالي الخدمات" value={stats?.totalServices ?? 0} icon={Wrench} color="blue" />
+                  <StatCard label="الخدمات النشطة" value={stats?.activeServices ?? 0} icon={CheckCircle} color="green" />
+                  <StatCard label="إجمالي الطلبات" value={stats?.totalOrders ?? 0} icon={ClipboardList} color="purple" />
+                  <StatCard label="البلاغات المفتوحة" value={stats?.openReports ?? 0} icon={Flag} color="red" />
                 </>
               )}
             </div>

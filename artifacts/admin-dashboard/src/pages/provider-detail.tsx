@@ -6,7 +6,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Star, ShoppingBag, Package } from "lucide-react";
+import { ArrowRight, Star, ShoppingBag, Package } from "lucide-react";
+import { formatCurrency, formatExperienceYears, NO_VALUE } from "@/lib/locale";
 
 export default function ProviderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -25,9 +26,9 @@ export default function ProviderDetailPage() {
   return (
     <Layout>
       <div className="p-8">
-        <Button variant="ghost" onClick={() => navigate("/providers")} className="mb-6 text-slate-400 hover:text-white -ml-2">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Providers
+        <Button variant="ghost" onClick={() => navigate("/providers")} className="mb-6 gap-2 text-slate-400 hover:text-white -mr-2">
+          <ArrowRight className="w-4 h-4" />
+          العودة إلى مزودي الخدمة
         </Button>
 
         {loading ? (
@@ -36,7 +37,7 @@ export default function ProviderDetailPage() {
             <Skeleton className="h-48 bg-slate-800" />
           </div>
         ) : !provider ? (
-          <p className="text-slate-400">Provider not found.</p>
+          <p className="text-slate-400">تعذر العثور على مزود الخدمة.</p>
         ) : (
           <div className="space-y-6">
             <Card className="bg-slate-900 border-slate-800">
@@ -57,21 +58,24 @@ export default function ProviderDetailPage() {
 
                 <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {[
-                    { label: "Rating", value: provider.ratingAvg?.toFixed(1) ?? "—", icon: Star },
-                    { label: "Total Orders", value: provider.totalOrders, icon: ShoppingBag },
-                    { label: "Services", value: provider.services.length, icon: Package },
-                    { label: "Experience", value: provider.experienceYears ? `${provider.experienceYears} yrs` : "—", icon: Star },
+                    { label: "التقييم", value: provider.ratingAvg?.toFixed(1) ?? NO_VALUE, icon: Star },
+                    { label: "إجمالي الطلبات", value: provider.totalOrders, icon: ShoppingBag },
+                    { label: "الخدمات", value: provider.services.length, icon: Package },
+                    { label: "الخبرة", value: formatExperienceYears(provider.experienceYears), icon: Star },
                   ].map(({ label, value, icon: Icon }) => (
                     <div key={label} className="bg-slate-800 rounded-lg p-4">
                       <p className="text-xs text-slate-500 mb-1">{label}</p>
-                      <p className="text-xl font-bold text-white">{value}</p>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xl font-bold text-white">{value}</p>
+                        <Icon className="w-4 h-4 text-slate-500" />
+                      </div>
                     </div>
                   ))}
                 </div>
 
                 {provider.bio && (
                   <div className="mt-4 p-4 bg-slate-800 rounded-lg">
-                    <p className="text-xs text-slate-500 mb-1">Bio</p>
+                    <p className="text-xs text-slate-500 mb-1">نبذة</p>
                     <p className="text-slate-300 text-sm">{provider.bio}</p>
                   </div>
                 )}
@@ -81,18 +85,18 @@ export default function ProviderDetailPage() {
             {provider.services.length > 0 && (
               <Card className="bg-slate-900 border-slate-800">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-white text-base">Services ({provider.services.length})</CardTitle>
+                  <CardTitle className="text-white text-base">الخدمات ({provider.services.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
                     {provider.services.map(s => (
-                      <div key={s.id} className="flex items-center justify-between p-3 bg-slate-800 rounded-lg">
+                      <div key={s.id} className="flex items-center justify-between gap-4 p-3 bg-slate-800 rounded-lg">
                         <div>
                           <p className="text-sm font-medium text-white">{s.title}</p>
                           <p className="text-xs text-slate-500">{s.category}</p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-amber-400">{s.price} SAR</p>
+                        <div className="text-left">
+                          <p className="text-sm font-bold text-amber-400">{formatCurrency(s.price)}</p>
                           <StatusBadge status={s.isActive ? "active" : "inactive"} />
                         </div>
                       </div>

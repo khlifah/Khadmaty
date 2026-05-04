@@ -1,6 +1,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { getStatusLabel } from "@/lib/locale";
 
 const variants: Record<string, string> = {
   pending: "bg-amber-500/15 text-amber-400 border-amber-500/30",
@@ -18,7 +19,7 @@ const variants: Record<string, string> = {
 export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge className={cn("border font-medium capitalize text-xs", variants[status] ?? "bg-slate-500/15 text-slate-400 border-slate-500/30")}>
-      {status}
+      {getStatusLabel(status)}
     </Badge>
   );
 }
